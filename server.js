@@ -1,7 +1,7 @@
 // Live voting server - no dependencies. Run: node server.js
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),os=require('os');
 const PORT=process.env.PORT||3000,PASS=process.env.ADMIN_PASS||'admin123';
-const DATA=path.join(__dirname,'data.json'),UP=path.join(__dirname,'uploads'),PUB=path.join(__dirname,'public');
+const DATA=path.join(__dirname,'data.json'),UP=path.join(__dirname,'uploads'),PUB=__dirname;
 fs.mkdirSync(UP,{recursive:true});
 let S={cfg:{title:'Annual Dinner 2026',open:true,
  king:[{n:'Ahmad',e:'🤴'},{n:'Faiz',e:'🦁'},{n:'Hakim',e:'🐎'},{n:'Zack',e:'🚀'}],
