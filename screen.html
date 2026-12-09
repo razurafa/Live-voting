@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="ms"><head><meta charset="utf-8"><title>Live Voting Screen</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head>
+<body><div class="wrap screen"><div id="v"></div><div id="a"></div><p><button class="s" id="gear">⚙️ Admin</button></p></div>
+<script>
+const $=s=>document.querySelector(s),V=$('#v'),A=$('#a');
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const av=c=>{const d=el('div','av');if(c.p){const i=new Image();i.src='/uploads/'+c.p;d.append(i)}else d.append(el('span','em',c.e||'🙂'));return d};
+let key='',L={},cur=null,draft=null,pass=sessionStorage.getItem('pw')||'';
+async function qr(){const i=await(await fetch('/api/info')).json(),h=location.hostname;
+ const host=(h==='localhost'||h==='127.0.0.1')&&i.ips[0]?i.ips[0]+':'+i.port:location.host,url=location.protocol+'//'+host+'/';
+ $('#qr').textContent='';try{new QRCode($('#qr'),{text:url,width:130,height:130})}catch(e){}$('#url').textContent=url}
+function build(cfg){V.textContent='';L={};const top=el('div','top'),l=el('div');
+ const u=el('p','sub');u.id='url';const c=el('p','sub');c.id='cnt';
+ l.append(el('h1','',cfg.title),el('p','sub','📱 Scan QR untuk undi King & Queen!'),u,c);
+ const q=el('div');q.id='qr';top.append(l,q);V.append(top);
+ [['king','🤴 KING'],['queen','👸 QUEEN']].forEach(([k,lab])=>{const r=el('div','race');r.append(el('h2','',lab));
+  const b=el('div','ban');b.id='ban-'+k;r.append(b);L[k]=[];
+  cfg[k].forEach(c=>{const ln=el('div','lane'),inf=el('div','info'),ct=el('div','ct','0');inf.append(el('div','nm',c.n),ct);
+   const tr=el('div','track'),ru=el('div','runner'),cr=el('div','crown','👑');ru.append(cr,av(c));tr.append(ru,el('div','finish'));
+   ln.append(inf,tr);r.append(ln);L[k].push({ru,ct,cr,name:c.n,last:null})});V.append(r)});qr()}
+function update(d){$('#cnt').textContent='Jumlah undi: '+d.total;
+ ['king','queen'].forEach(k=>{const t=d.counts[k],mx=Math.max(0,...t),sc=Math.max(mx,10),ord=t.map((v,i)=>i).sort((a,b)=>t[b]-t[a]);
+  L[k].forEach((r,i)=>{r.ru.style.left='calc('+(t[i]/sc)+' * (100% - 100px))';
+   r.ct.textContent=(mx>0?(['🥇','🥈','🥉'][ord.indexOf(i)]||'')+' ':'')+t[i];
+   r.cr.style.display=(mx>0&&t[i]===mx)?'block':'none';
+   if(r.last!=null&&t[i]>r.last){r.ru.classList.remove('boost');void r.ru.offsetWidth;r.ru.classList.add('boost')}r.last=t[i]});
+  $('#ban-'+k).textContent=(!d.cfg.open&&mx>0)?'🏆 Pemenang: '+L[k][ord[0]].name+' 🎉':''})}
+const es=new EventSource('/api/events');
+es.onmessage=e=>{cur=JSON.parse(e.data);const k=JSON.stringify(cur.cfg);if(k!==key){key=k;build(cur.cfg)}update(cur)};
+/* admin */
+const api=async(a,b)=>{const r=await fetch('/api/admin/'+a,{method:'POST',headers:{'x-pass':pass,'Content-Type':'application/json'},body:JSON.stringify(b||{})});
+ if(r.status===401){sessionStorage.removeItem('pw');pass='';alert('Password salah');return null}return r.json()};
+function resize(f){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);
+ im.onload=()=>{const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=320;
+  c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,320,320);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85))};im.onerror=no;im.src=u})}
+function pick(k,i){const f=document.createElement('input');f.type='file';f.accept='image/*';
+ f.onchange=async()=>{if(!f.files[0])return;try{const r=await api('photo',{data:await resize(f.files[0])});if(r&&r.p){draft[k][i].p=r.p;adminRender()}}catch(e){alert('Gagal muat naik')}};f.click()}
+$('#gear').onclick=()=>{if(!pass){pass=prompt('Password admin:')||'';sessionStorage.setItem('pw',pass)}draft=JSON.parse(JSON.stringify(cur.cfg));adminRender()};
+function adminRender(){A.textContent='';const p=el('div','panel');p.append(el('b','','⚙️ Tetapan'));
+ const ti=el('input');ti.value=draft.title;ti.oninput=()=>draft.title=ti.value;p.append(el('p','hint','Tajuk'),ti);
+ [['king','Calon King'],['queen','Calon Queen']].forEach(([k,lab])=>{p.append(el('h3','',lab));
+  draft[k].forEach((c,i)=>{const r=el('div','crow'),n=el('input'),e=el('input','emo');
+   n.value=c.n;n.placeholder='Nama';n.oninput=()=>c.n=n.value;e.value=c.e||'';e.maxLength=4;e.title='Emoji (jika tiada gambar)';e.oninput=()=>c.e=e.value;
+   const ph=el('button','','📷'),x=el('button','','✕');ph.onclick=()=>pick(k,i);x.onclick=()=>{draft[k].splice(i,1);adminRender()};
+   r.append(av(c),n,e,ph,x);p.append(r)});
+  const ad=el('button','','+ Tambah calon'),w=el('div','row');ad.onclick=()=>{draft[k].push({n:'',e:'🙂'});adminRender()};w.append(ad);p.append(w)});
+ p.append(el('p','hint','Siapkan calon SEBELUM undian bermula. Jangan buang/ubah susunan calon selepas orang mula mengundi.'));
+ const row=el('div','row'),sv=(x,c)=>{const b=el('button','',x);b.onclick=c;row.append(b)};
+ sv('💾 Simpan',async()=>{if(await api('cfg',draft))alert('Disimpan ✅')});
+ sv(cur.cfg.open?'⏹️ Tutup undian':'▶️ Buka undian',async()=>{await api('open',{open:!cur.cfg.open});adminRender()});
+ sv('🗑️ Reset semua undi',async()=>{if(confirm('Padam SEMUA undi?'))await api('reset')});
+ p.append(row);A.append(p)}
+</script></body></html>
