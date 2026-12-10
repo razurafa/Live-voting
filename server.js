@@ -11,6 +11,7 @@ const save=()=>fs.writeFile(DATA,JSON.stringify(S),()=>{});
 const view=()=>{const c={king:S.cfg.king.map(()=>0),queen:S.cfg.queen.map(()=>0)};let t=0;
  for(const v of Object.values(S.votes)){t++;if(c.king[v.king]!=null)c.king[v.king]++;if(c.queen[v.queen]!=null)c.queen[v.queen]++}
  return{cfg:S.cfg,counts:c,total:t}};
+const ID=/^[a-f0-9]{16}\.jpg$/;
 const clients=new Set();
 const push=()=>{const d='data: '+JSON.stringify(view())+'\n\n';clients.forEach(r=>r.write(d))};
 setInterval(()=>clients.forEach(r=>r.write(':\n\n')),25000); // keep live connection awake
@@ -39,7 +40,7 @@ http.createServer(async(req,res)=>{
   if(req.headers['x-pass']!==PASS)return json(res,{error:'auth'},401);
   const b=await body(req),a=p.slice(11);
   if(a==='cfg'){const cl=x=>(Array.isArray(x)?x:[]).slice(0,12).map(c=>({n:String(c.n||'').slice(0,40),e:String(c.e||'').slice(0,8),
-    p:/^[a-f0-9]{16}\.jpg$/.test(c.p||'')?c.p:undefined})).filter(c=>c.n.trim());
+    p:ID.test(c.p||'')?c.p:undefined,o:ID.test(c.o||'')?c.o:undefined,cr:Array.isArray(c.cr)&&c.cr.length===3&&c.cr.every(Number.isFinite)?c.cr:undefined})).filter(c=>c.n.trim());
    S.cfg={...S.cfg,title:String(b.title||'').slice(0,80),king:cl(b.king),queen:cl(b.queen)}}
   else if(a==='open')S.cfg.open=!!b.open;
   else if(a==='reset')S.votes={};

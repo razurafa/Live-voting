@@ -15,9 +15,10 @@ function draw(){V.textContent='';V.append(el('h1','',st.cfg.title),el('p','sub',
   st.cfg[k].forEach((c,i)=>{const b=el('button','cand'+(picks[k]===i?' sel':''));b.append(av(c),el('span','n',c.n));
    b.onclick=()=>{picks[k]=i;draw()};g.append(b)});V.append(g)});
  const s=el('button','main','Hantar Undian');s.disabled=picks.king==null||picks.queen==null||busy;s.onclick=submit;V.append(s)}
+function rev(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),t=a.currentTime,o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();o.type='sawtooth';f.type='lowpass';f.frequency.value=800;o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(240,t+.4);o.frequency.exponentialRampToValueAtTime(100,t+.8);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.1);g.gain.exponentialRampToValueAtTime(.0001,t+.9);o.connect(f);f.connect(g);g.connect(a.destination);o.start(t);o.stop(t+1)}catch(e){}}
 async function submit(){busy=true;draw();
  try{const r=await fetch('/api/vote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(picks)});
-  if(r.ok||r.status===409){mine=true;try{localStorage.setItem('voted','1')}catch(e){}}else if(r.status===403)alert('Undian sudah ditutup')}
+  if(r.ok){rev();navigator.vibrate&&navigator.vibrate(200)}if(r.ok||r.status===409){mine=true;try{localStorage.setItem('voted','1')}catch(e){}}else if(r.status===403)alert('Undian sudah ditutup')}
  catch(e){alert('Tak berjaya hantar. Cuba lagi.')}
  busy=false;load()}
 load();
